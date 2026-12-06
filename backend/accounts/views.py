@@ -10,8 +10,7 @@ from .serializers import UserSerializer
 
 
 class LogoutView(APIView):
-    permission_classes = ()
-    authentication_classes = ()
+    permission_classes = (IsAuthenticated,)
 
     def post(self, request):
         refresh_token = request.data.get("refresh")
