@@ -96,6 +96,20 @@ class AuthenticationEndpointsTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
+    def test_swagger_ui_is_available(self):
+        response = self.client.get(reverse("swagger-ui"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertContains(response, "SwaggerUIBundle")
+
+    def test_openapi_schema_documents_bearer_authentication(self):
+        response = self.client.get(reverse("schema"))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertContains(response, "jwtAuth")
+        self.assertContains(response, "bearerFormat: JWT")
+        self.assertContains(response, "/api/auth/me/")
+
     def test_admin_permission_returns_401_without_authentication(self):
         request = APIRequestFactory().get("/")
 

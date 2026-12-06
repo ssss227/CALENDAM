@@ -5,6 +5,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
+from drf_spectacular.utils import extend_schema
 
 from .serializers import UserSerializer
 
@@ -12,6 +13,17 @@ from .serializers import UserSerializer
 class LogoutView(APIView):
     permission_classes = (IsAuthenticated,)
 
+    @extend_schema(
+        request={
+            "application/json": {
+                "type": "object",
+                "properties": {"refresh": {"type": "string"}},
+                "required": ["refresh"],
+            },
+        },
+        responses={status.HTTP_205_RESET_CONTENT: None},
+        auth=[{"jwtAuth": []}],
+    )
     def post(self, request):
         refresh_token = request.data.get("refresh")
         if not isinstance(refresh_token, str) or not refresh_token:
@@ -28,5 +40,9 @@ class LogoutView(APIView):
 class MeView(APIView):
     permission_classes = (IsAuthenticated,)
 
+    @extend_schema(
+        responses=UserSerializer,
+        auth=[{"jwtAuth": []}],
+    )
     def get(self, request):
         return Response(UserSerializer(request.user).data)
