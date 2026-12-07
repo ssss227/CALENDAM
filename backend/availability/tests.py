@@ -11,7 +11,7 @@ from .models import Availability
 class AvailabilityAPITests(APITestCase):
     def setUp(self):
         User = get_user_model()
-        self.user = User.objects.create_user(username="user", email="user@example.com")
+        self.user = User.objects.create_user(username="user", email="user@example.com", role=User.Role.PROMOTER)
         self.other = User.objects.create_user(username="other", email="other@example.com")
         self.admin = User.objects.create_user(username="admin", email="admin@example.com", role=User.Role.ADMIN)
         self.start = timezone.now()
@@ -28,6 +28,17 @@ class AvailabilityAPITests(APITestCase):
         for end in (self.start, self.start - timedelta(hours=1)):
             data["ends_at"] = end.isoformat()
             self.assertEqual(self.client.post(url, data).status_code, 400)
+
+    def test_create_is_limited_to_exam_team_roles(self):
+        User = get_user_model()
+        data = {"starts_at": self.start.isoformat(), "ends_at": (self.start + timedelta(hours=1)).isoformat()}
+        for role in User.Role:
+            user = User.objects.create_user(username=role.value, email=f"{role.value}@example.com", role=role)
+            self.client.force_authenticate(user)
+            response = self.client.post(reverse("availability-list"), data)
+            expected = 201 if role in (User.Role.PROMOTER, User.Role.REVIEWER, User.Role.HEAD_OF_EXAM_TEAM) else 403
+            self.assertEqual(response.status_code, expected, role)
+            self.assertEqual(Availability.objects.filter(user=user).exists(), expected == 201)
 
     def test_list_and_detail_are_owned_and_mutations_are_isolated(self):
         response = self.client.get(reverse("availability-list"))
