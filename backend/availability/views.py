@@ -1,6 +1,6 @@
 from rest_framework import generics
 
-from accounts.permissions import IsAdmin, IsOwnerOrAdmin
+from accounts.permissions import IsAdmin, IsHeadOfExamTeam, IsOwnerOrAdmin, IsPromoter, IsReviewer
 
 from .models import Availability
 from .serializers import AvailabilitySerializer
@@ -9,6 +9,11 @@ from .serializers import AvailabilitySerializer
 class AvailabilityListCreateView(generics.ListCreateAPIView):
     serializer_class = AvailabilitySerializer
     permission_classes = (IsOwnerOrAdmin,)
+
+    def get_permissions(self):
+        if self.request.method == "POST":
+            return [(IsPromoter | IsReviewer | IsHeadOfExamTeam)()]
+        return super().get_permissions()
 
     def get_queryset(self):
         return Availability.objects.filter(user=self.request.user)
