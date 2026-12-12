@@ -6,3 +6,7 @@ class Availability(models.Model):
     starts_at = models.DateTimeField()
     ends_at = models.DateTimeField()
     description = models.TextField(blank=True)
+
+    def __str__(self):
+        return f"{self.user}: {self.starts_at} - {self.ends_at}"
+
