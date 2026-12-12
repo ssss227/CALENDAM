@@ -27,6 +27,8 @@ class AvailabilityDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = (IsOwnerOrAdmin,)
 
     def get_queryset(self):
+        if IsAdmin().has_permission(self.request, self):
+            return Availability.objects.all()
         return Availability.objects.filter(user=self.request.user)
 
 
