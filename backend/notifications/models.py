@@ -9,3 +9,10 @@ class Notification(models.Model):
     sending_status = models.CharField(max_length=50)
     sent_at = models.DateTimeField(null=True, blank=True)
     read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Notification {self.id} for {self.user}"
+
