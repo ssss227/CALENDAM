@@ -14,8 +14,13 @@ class ExamSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Exam
-        fields = ("id", "student", "team", "duration", "status", "scheduled_at", "participants")
-        read_only_fields = ("scheduled_at",)
+        fields = ("id", "student", "team", "duration", "status", "scheduled_at", "approved_by", "approved_at", "participants")
+        read_only_fields = ("scheduled_at", "approved_by", "approved_at")
+
+    def validate_status(self, value):
+        if value != Exam.Status.PLANNED:
+            raise serializers.ValidationError("Exams can only be approved through a proposal.")
+        return value
 
     def to_representation(self, instance):
         result = super().to_representation(instance)
@@ -43,5 +48,5 @@ class ExamSerializer(serializers.ModelSerializer):
 class ExamProposalSerializer(serializers.ModelSerializer):
     class Meta:
         model = ExamProposal
-        fields = ("id", "exam", "proposed_by", "proposed_at")
+        fields = ("id", "exam", "proposed_by", "proposed_at", "status")
         read_only_fields = fields

@@ -1,4 +1,5 @@
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
@@ -126,7 +127,7 @@ class SchedulingAPITests(APITestCase):
 
     Exams are listed/created at /exams/, with authenticated detail and proposal
     reads. Admins generate proposals per exam and approve/reject proposals by ID.
-    Rejection deletes the proposal; approval schedules the exam and removes
+    Rejection retains the proposal; approval schedules the exam and rejects
     alternative proposals. Conflicts and invalid transitions return 409.
     """
 
@@ -245,26 +246,63 @@ class SchedulingAPITests(APITestCase):
 
     def test_approval_schedules_exam_and_consumes_proposals(self):
         chosen = self.proposal()
-        self.proposal(start=self.start + timedelta(hours=1))
+        alternative = self.proposal(start=self.start + timedelta(hours=1))
+        before = timezone.now()
         response = self.client.post(self.action_url(chosen, "approve"), {}, format="json")
         self.assertEqual(response.status_code, 200)
         self.exam.refresh_from_db()
         self.assertEqual(self.exam.status, "approved")
         self.assertEqual(self.exam.scheduled_at, self.start)
-        self.assertEqual(list(self.exam.proposals.values_list("pk", flat=True)), [chosen.pk])
+        chosen.refresh_from_db()
+        alternative.refresh_from_db()
+        self.assertEqual(chosen.status, "approved")
+        self.assertEqual(alternative.status, "rejected")
+        self.assertEqual(self.exam.approved_by, self.admin)
+        self.assertGreaterEqual(self.exam.approved_at, before)
+        self.assertEqual(response.data["status"], "approved")
         self.assertEqual(self.client.post(self.generate_url(), {}, format="json").status_code, 409)
         self.assertEqual(self.client.post(self.action_url(chosen, "approve"), {}, format="json").status_code, 409)
 
-    def test_rejection_removes_only_selected_proposal(self):
+    def test_rejection_retains_proposal_and_prevents_approval(self):
         rejected = self.proposal()
         remaining = self.proposal(start=self.start + timedelta(hours=1))
         response = self.client.post(self.action_url(rejected, "reject"), {}, format="json")
         self.assertEqual(response.status_code, 204)
-        self.assertEqual(list(self.exam.proposals.values_list("pk", flat=True)), [remaining.pk])
+        rejected.refresh_from_db()
+        remaining.refresh_from_db()
+        self.assertEqual(rejected.status, "rejected")
+        self.assertEqual(remaining.status, "pending")
         self.exam.refresh_from_db()
         self.assertEqual(self.exam.status, "planned")
         self.assertIsNone(self.exam.scheduled_at)
-        self.assertEqual(self.client.post(self.action_url(rejected, "reject"), {}, format="json").status_code, 404)
+        self.assertEqual(self.client.post(self.action_url(rejected, "reject"), {}, format="json").status_code, 409)
+        self.assertEqual(self.client.post(self.action_url(rejected, "approve"), {}, format="json").status_code, 409)
+
+    def test_cannot_create_exam_as_approved(self):
+        response = self.client.post(self.exams_url, {**self.create_data(), "status": "approved"}, format="json")
+        self.assertEqual(response.status_code, 400)
+
+    def test_approval_rolls_back_if_proposal_save_fails(self):
+        proposal = self.proposal()
+        with patch.object(ExamProposal, "save", side_effect=RuntimeError("save failed")):
+            with self.assertRaises(RuntimeError):
+                self.client.post(self.action_url(proposal, "approve"), {}, format="json")
+        self.exam.refresh_from_db()
+        proposal.refresh_from_db()
+        self.assertEqual(self.exam.status, "planned")
+        self.assertIsNone(self.exam.scheduled_at)
+        self.assertIsNone(self.exam.approved_by)
+        self.assertIsNone(self.exam.approved_at)
+        self.assertEqual(proposal.status, "pending")
+
+    def test_database_rejects_multiple_approved_proposals(self):
+        first = self.proposal()
+        second = self.proposal(start=self.start + timedelta(hours=1))
+        first.status = "approved"
+        first.save()
+        second.status = "approved"
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            second.save()
 
     def test_approval_rechecks_availability(self):
         proposal = self.proposal()

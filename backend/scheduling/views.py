@@ -4,6 +4,7 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -12,7 +13,7 @@ from rest_framework.views import APIView
 from accounts.models import User
 from accounts.permissions import IsAdmin
 from availability.models import Availability
-from .models import Exam, ExamProposal
+from .models import Exam, ExamParticipant, ExamProposal
 from .serializers import ExamProposalSerializer, ExamSerializer
 from .services import _merge_intervals, generate_exam_proposals
 
@@ -50,7 +51,7 @@ class GenerateProposalsView(APIView):
     def post(self, request, exam_id):
         with transaction.atomic():
             exam = get_object_or_404(Exam.objects.select_for_update(), pk=exam_id)
-            if exam.scheduled_at is not None:
+            if exam.status != Exam.Status.PLANNED or exam.scheduled_at is not None:
                 return Response({"detail": "Exam is already scheduled."}, status=status.HTTP_409_CONFLICT)
             try:
                 proposals = generate_exam_proposals(exam, request.user)
@@ -66,36 +67,43 @@ class ApproveProposalView(APIView):
     def post(self, request, pk):
         proposal_ref = get_object_or_404(ExamProposal, pk=pk)
         exam = get_object_or_404(Exam.objects.select_for_update(), pk=proposal_ref.exam_id)
-        proposal = get_object_or_404(ExamProposal, pk=pk, exam=exam)
-        if exam.scheduled_at is not None:
+        proposals = ExamProposal.objects.select_for_update().filter(exam=exam).order_by("pk")
+        proposal = next((item for item in proposals if item.pk == proposal_ref.pk), None)
+        if proposal is None:
+            return Response(status=status.HTTP_404_NOT_FOUND)
+        if exam.status != Exam.Status.PLANNED or exam.scheduled_at is not None or proposal.status != ExamProposal.Status.PENDING:
             return Response({"detail": "Exam is already scheduled."}, status=status.HTTP_409_CONFLICT)
         if exam.duration <= timedelta(0):
             return Response({"detail": "Exam duration must be positive."}, status=status.HTTP_400_BAD_REQUEST)
 
+        participant_ids = set(ExamParticipant.objects.select_for_update().filter(exam=exam).values_list("user_id", flat=True))
+        participant_ids.add(exam.student_id)
+        list(get_user_model().objects.select_for_update().filter(pk__in=participant_ids).order_by("pk"))
         eligible_ids = set(exam.participants.filter(user__role__in=(
             User.Role.PROMOTER, User.Role.REVIEWER, User.Role.HEAD_OF_EXAM_TEAM
         )).values_list("user_id", flat=True))
-        participant_ids = set(exam.participants.values_list("user_id", flat=True))
-        participant_ids.add(exam.student_id)
-        list(get_user_model().objects.select_for_update().filter(pk__in=participant_ids).order_by("pk"))
         start, end = proposal.proposed_at, proposal.proposed_at + exam.duration
         if not eligible_ids:
             return Response({"detail": "Exam has no eligible participants."}, status=status.HTTP_409_CONFLICT)
         for user_id in eligible_ids:
-            intervals = Availability.objects.filter(user_id=user_id).values_list("starts_at", "ends_at")
+            intervals = Availability.objects.select_for_update().filter(user_id=user_id).order_by("pk").values_list("starts_at", "ends_at")
             if not any(a <= start and b >= end for a, b in _merge_intervals(intervals)):
                 return Response({"detail": "Participant availability has changed."}, status=status.HTTP_409_CONFLICT)
 
-        conflicts = Exam.objects.filter(scheduled_at__lt=end).filter(
+        conflicts = Exam.objects.filter(status=Exam.Status.APPROVED, scheduled_at__lt=end).filter(
             Q(student_id__in=participant_ids) | Q(participants__user_id__in=participant_ids)
         ).exclude(pk=exam.pk).distinct()
         if any(other.scheduled_at + other.duration > start for other in conflicts):
             return Response({"detail": "A participant has a conflicting exam."}, status=status.HTTP_409_CONFLICT)
 
         exam.scheduled_at = start
-        exam.status = "approved"
-        exam.save(update_fields=("scheduled_at", "status"))
-        exam.proposals.exclude(pk=proposal.pk).delete()
+        exam.status = Exam.Status.APPROVED
+        exam.approved_by = request.user
+        exam.approved_at = timezone.now()
+        exam.save(update_fields=("scheduled_at", "status", "approved_by", "approved_at"))
+        proposal.status = ExamProposal.Status.APPROVED
+        proposal.save(update_fields=("status",))
+        exam.proposals.exclude(pk=proposal.pk).filter(status=ExamProposal.Status.PENDING).update(status=ExamProposal.Status.REJECTED)
         return Response(ExamProposalSerializer(proposal).data)
 
 
@@ -106,8 +114,9 @@ class RejectProposalView(APIView):
     def post(self, request, pk):
         proposal_ref = get_object_or_404(ExamProposal, pk=pk)
         exam = get_object_or_404(Exam.objects.select_for_update(), pk=proposal_ref.exam_id)
-        proposal = get_object_or_404(ExamProposal, pk=pk, exam=exam)
-        if exam.scheduled_at is not None:
+        proposal = get_object_or_404(ExamProposal.objects.select_for_update(), pk=pk, exam=exam)
+        if exam.status != Exam.Status.PLANNED or exam.scheduled_at is not None or proposal.status != ExamProposal.Status.PENDING:
             return Response({"detail": "Exam is already scheduled."}, status=status.HTTP_409_CONFLICT)
-        proposal.delete()
+        proposal.status = ExamProposal.Status.REJECTED
+        proposal.save(update_fields=("status",))
         return Response(status=status.HTTP_204_NO_CONTENT)
