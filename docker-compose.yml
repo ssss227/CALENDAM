@@ -33,6 +33,13 @@ services:
     depends_on:
       db:
         condition: service_healthy
-
+  frontend:
+    build: ./frontend
+    container_name: calendam_frontend
+    restart: unless-stopped
+    ports:
+      - "4200:80"
+    depends_on:
+      - web
 volumes:
   postgres_data:
