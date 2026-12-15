@@ -12,6 +12,8 @@ class ExamAdmin(admin.ModelAdmin):
         'duration',
         'status',
         'scheduled_at',
+        'approved_by',
+        'approved_at',
     )
 
 @admin.register(ExamTeam)
@@ -36,4 +38,5 @@ class ExamProposalAdmin(admin.ModelAdmin):
         'exam',
         'proposed_by',
         'proposed_at',
+        'status',
     )
