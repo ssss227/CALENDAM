@@ -2,7 +2,13 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from rest_framework import generics
 
-from accounts.permissions import IsAdmin, IsHeadOfExamTeam, IsOwnerOrAdmin, IsPromoter, IsReviewer
+from accounts.permissions import (
+    IsAdmin,
+    IsHeadOfExamTeam,
+    IsOwnerOrAdmin,
+    IsReviewer,
+    IsSupervisor,
+)
 
 from .models import Availability
 from .serializers import AvailabilitySerializer
@@ -14,7 +20,7 @@ class AvailabilityListCreateView(generics.ListCreateAPIView):
 
     def get_permissions(self):
         if self.request.method == "POST":
-            return [(IsPromoter | IsReviewer | IsHeadOfExamTeam)()]
+            return [(IsSupervisor | IsReviewer | IsHeadOfExamTeam)()]
         return super().get_permissions()
 
     def get_queryset(self):

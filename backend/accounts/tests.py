@@ -6,7 +6,7 @@ from rest_framework.test import APIRequestFactory, APITestCase, force_authentica
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .permissions import IsAdmin, IsOwnerOrAdmin
+from .permissions import IsAdmin, IsOwnerOrAdmin, IsPromoter, IsSupervisor
 
 
 class AdminOnlyTestView(APIView):
@@ -145,6 +145,13 @@ class AuthenticationEndpointsTests(APITestCase):
         response = AdminOnlyTestView.as_view()(request)
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_supervisor_contract_keeps_promoter_database_value(self):
+        role = get_user_model().Role.PROMOTER
+
+        self.assertEqual(role.value, "PROMOTER")
+        self.assertEqual(role.label, "Supervisor")
+        self.assertIs(IsPromoter, IsSupervisor)
 
     def test_owner_permission_limits_object_access_to_owner_or_admin(self):
         other_user = get_user_model().objects.create_user(

@@ -7,7 +7,7 @@ class User(AbstractUser):
 
     class Role(models.TextChoices):
         STUDENT = "STUDENT", "Student"
-        PROMOTER = "PROMOTER", "Promotor"
+        PROMOTER = "PROMOTER", "Supervisor"
         REVIEWER = "REVIEWER", "Recenzent"
         HEAD_OF_EXAM_TEAM = "HEAD_OF_EXAM_TEAM", "Przewodniczący zespołu egzaminacyjnego"
         ADMIN = "ADMIN", "Administrator"
