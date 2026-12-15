@@ -160,3 +160,106 @@ class AuthenticationEndpointsTests(APITestCase):
 
         self.assertTrue(permission.has_object_permission(request, None, owned_object))
         self.assertFalse(permission.has_object_permission(request, None, other_object))
+
+
+class AdminUserManagementTests(APITestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.admin = User.objects.create_user(
+            username="admin",
+            email="admin@example.com",
+            password="admin-password-123",
+            role=User.Role.ADMIN,
+        )
+        self.user = User.objects.create_user(
+            username="student",
+            email="student@example.com",
+            password="student-password-123",
+        )
+        self.list_url = reverse("users:user-list")
+        self.detail_url = reverse("users:user-detail", args=[self.user.pk])
+
+    def test_only_admin_can_list_and_create_users(self):
+        self.client.force_authenticate(self.user)
+        self.assertEqual(self.client.get(self.list_url).status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(
+            self.client.post(self.list_url, {}).status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+        self.client.force_authenticate(user=None)
+        self.assertEqual(self.client.get(self.list_url).status_code, status.HTTP_401_UNAUTHORIZED)
+
+        self.client.force_authenticate(self.admin)
+        response = self.client.post(
+            self.list_url,
+            {
+                "username": "new-user",
+                "email": "new@example.com",
+                "role": get_user_model().Role.STUDENT,
+                "password": "safe-new-password-456",
+            },
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        created_user = get_user_model().objects.get(username="new-user")
+        self.assertTrue(created_user.check_password("safe-new-password-456"))
+        self.assertNotIn("password", response.data)
+        self.assertEqual(response.data["role"], get_user_model().Role.STUDENT)
+
+    def test_password_is_required_for_creation_and_never_returned(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.post(
+            self.list_url,
+            {"username": "missing-password", "email": "missing@example.com"},
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("password", response.data)
+        self.assertNotIn("password", self.client.get(self.list_url).data[0])
+
+    def test_admin_can_retrieve_and_update_user_but_others_cannot(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.get(self.detail_url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertNotIn("password", response.data)
+
+        self.client.force_authenticate(self.user)
+        self.assertEqual(
+            self.client.get(self.detail_url).status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+        self.assertEqual(
+            self.client.patch(self.detail_url, {"first_name": "Nope"}).status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+    def test_patch_can_change_password_or_deactivate_without_returning_password(self):
+        self.client.force_authenticate(self.admin)
+        password_response = self.client.patch(
+            self.detail_url,
+            {"password": "replacement-password-789"},
+        )
+        self.assertEqual(password_response.status_code, status.HTTP_200_OK)
+        self.assertNotIn("password", password_response.data)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("replacement-password-789"))
+
+        deactivate_response = self.client.patch(
+            self.detail_url,
+            {"is_active": False},
+        )
+        self.assertEqual(deactivate_response.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.is_active)
+
+    def test_user_api_does_not_allow_deletion_or_self_registration(self):
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(
+            self.client.delete(self.detail_url).status_code,
+            status.HTTP_405_METHOD_NOT_ALLOWED,
+        )
+        self.client.force_authenticate(user=None)
+        self.assertEqual(
+            self.client.post(self.list_url, {}).status_code,
+            status.HTTP_401_UNAUTHORIZED,
+        )
