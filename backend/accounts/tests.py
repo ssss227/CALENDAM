@@ -109,6 +109,12 @@ class AuthenticationEndpointsTests(APITestCase):
         self.assertContains(response, "jwtAuth")
         self.assertContains(response, "bearerFormat: JWT")
         self.assertContains(response, "/api/auth/me/")
+        self.assertContains(response, "/api/users/")
+        self.assertContains(response, "/api/availability/")
+        self.assertNotContains(response, "/api/students/")
+        self.assertNotContains(response, "/api/documents/")
+        self.assertNotContains(response, "/api/scheduling/")
+        self.assertNotContains(response, "/api/notifications/")
 
     def test_admin_permission_returns_401_without_authentication(self):
         request = APIRequestFactory().get("/")
