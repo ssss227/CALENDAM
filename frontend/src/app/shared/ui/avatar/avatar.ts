@@ -19,27 +19,32 @@ export type AvatarState = 'none' | 'available' | 'not-available' | 'waiting' | '
       align-items: center;
       justify-content: center;
       border-radius: var(--radius-full);
-      background: var(--color-surface);
-      color: var(--color-text);
-      font-size: var(--font-size-sm);
+      font-size: var(--font-size-xs);
       font-weight: 600;
-      border: 2px solid var(--color-border);
+      border: 1.5px solid transparent;
       box-sizing: border-box;
     }
+    .avatar--none {
+      background: var(--color-prussian);
+      color: var(--color-white);
+    }
     .avatar--available {
-      border-color: var(--color-approved);
+      background: var(--color-sapphire);
+      color: var(--color-white);
     }
     .avatar--not-available {
-      border-color: var(--color-missing);
-      opacity: 0.6;
+      background: var(--color-white);
+      border-color: var(--color-border);
+      color: var(--color-muted);
     }
     .avatar--waiting {
-      border-color: var(--color-proposed);
+      background: var(--color-white);
+      border-color: var(--color-gold);
+      color: var(--color-prussian);
     }
     .avatar--approved {
-      background: var(--color-approved);
-      border-color: var(--color-approved);
-      color: #fff;
+      background: var(--color-success);
+      color: var(--color-white);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

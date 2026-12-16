@@ -11,38 +11,35 @@ export type BadgeVariant =
       display: inline-flex;
       align-items: center;
       padding: 2px var(--space-2);
-      border-radius: var(--radius-full);
+      border-radius: var(--radius-sm);
       font-size: var(--font-size-sm);
       font-weight: 500;
       white-space: nowrap;
+      color: var(--color-white);
     }
     .badge--proposed {
-      background: color-mix(in srgb, var(--color-proposed) 15%, white);
-      color: var(--color-proposed);
+      background: var(--color-gold);
     }
     .badge--confirmed,
     .badge--approved {
-      background: color-mix(in srgb, var(--color-approved) 15%, white);
-      color: var(--color-approved);
+      background: var(--color-success);
     }
     .badge--submitted {
-      background: color-mix(in srgb, var(--color-accent) 12%, white);
-      color: var(--color-accent);
+      background: var(--color-sapphire);
     }
     .badge--rejected {
-      background: color-mix(in srgb, var(--color-rejected) 15%, white);
-      color: var(--color-rejected);
+      background: var(--color-rejected);
     }
     .badge--missing {
-      background: var(--color-surface);
-      color: var(--color-muted);
+      background: var(--color-dust);
+      color: var(--color-prussian);
     }
     .badge--count {
       background: var(--color-rejected);
-      color: #fff;
       min-width: 18px;
       justify-content: center;
       padding: 0 6px;
+      border-radius: var(--radius-full);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
