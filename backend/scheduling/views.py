@@ -5,6 +5,8 @@ from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from rest_framework import generics, status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -48,6 +50,15 @@ class ProposalDetailView(generics.RetrieveAPIView):
 class GenerateProposalsView(APIView):
     permission_classes = (IsAdmin,)
 
+    @extend_schema(
+        request=None,
+        responses={
+            status.HTTP_201_CREATED: ExamProposalSerializer(many=True),
+            status.HTTP_400_BAD_REQUEST: OpenApiTypes.OBJECT,
+            status.HTTP_404_NOT_FOUND: None,
+            status.HTTP_409_CONFLICT: OpenApiTypes.OBJECT,
+        },
+    )
     def post(self, request, exam_id):
         with transaction.atomic():
             exam = get_object_or_404(Exam.objects.select_for_update(), pk=exam_id)
@@ -63,6 +74,15 @@ class GenerateProposalsView(APIView):
 class ApproveProposalView(APIView):
     permission_classes = (IsAdmin,)
 
+    @extend_schema(
+        request=None,
+        responses={
+            status.HTTP_200_OK: ExamProposalSerializer,
+            status.HTTP_400_BAD_REQUEST: OpenApiTypes.OBJECT,
+            status.HTTP_404_NOT_FOUND: None,
+            status.HTTP_409_CONFLICT: OpenApiTypes.OBJECT,
+        },
+    )
     @transaction.atomic
     def post(self, request, pk):
         proposal_ref = get_object_or_404(ExamProposal, pk=pk)
@@ -110,6 +130,14 @@ class ApproveProposalView(APIView):
 class RejectProposalView(APIView):
     permission_classes = (IsAdmin,)
 
+    @extend_schema(
+        request=None,
+        responses={
+            status.HTTP_204_NO_CONTENT: None,
+            status.HTTP_404_NOT_FOUND: None,
+            status.HTTP_409_CONFLICT: OpenApiTypes.OBJECT,
+        },
+    )
     @transaction.atomic
     def post(self, request, pk):
         proposal_ref = get_object_or_404(ExamProposal, pk=pk)
