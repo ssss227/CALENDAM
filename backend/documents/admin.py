@@ -4,7 +4,8 @@ from .models import Document, StudentDocument
 
 @admin.register(Document)
 class DocumentAdmin(admin.ModelAdmin):
-    list_display = ("id", "name", "is_required")
+    list_display = ("id", "name", "is_required", "is_active")
+    list_filter = ("is_required", "is_active")
 
 
 @admin.register(StudentDocument)

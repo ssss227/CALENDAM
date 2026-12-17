@@ -1,1 +1,15 @@
 /* You can add global styles to this file, and also import other style files */
+@use './styles/tokens';
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  color: var(--color-text);
+  background: var(--color-bg);
+}
