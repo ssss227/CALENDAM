@@ -1,6 +1,8 @@
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
+from django.db import IntegrityError, transaction
+from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework.test import APITestCase
@@ -78,3 +80,16 @@ class AvailabilityAPITests(APITestCase):
         self.client.force_authenticate(user=None)
         self.assertEqual(self.client.get(url).status_code, 401)
         self.assertEqual(self.client.get(reverse("availability-list")).status_code, 401)
+
+    def test_duplicates_are_rejected_on_create_and_update(self):
+        url = reverse("availability-list")
+        data = {"starts_at": self.start.isoformat(), "ends_at": self.own.ends_at.isoformat()}
+        self.assertEqual(self.client.post(url, data).status_code, 400)
+        second = Availability.objects.create(user=self.user, starts_at=self.start + timedelta(hours=2),
+                                             ends_at=self.start + timedelta(hours=3))
+        detail = reverse("availability-detail", args=[second.pk])
+        self.assertEqual(self.client.patch(detail, data).status_code, 400)
+        self.assertEqual(self.client.patch(reverse("availability-detail", args=[self.own.pk]),
+                                           {"description": "unchanged interval"}).status_code, 200)
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.client.patch(detail, data).status_code, 400)

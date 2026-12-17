@@ -19,7 +19,7 @@ class ModelRelationshipsTests(TestCase):
     def test_user_relationships_and_unique_participant(self):
         user = get_user_model().objects.create_user(username="student", email="student@example.com")
         now = timezone.now()
-        availability = Availability.objects.create(user=user, starts_at=now, ends_at=now, description="Available")
+        availability = Availability.objects.create(user=user, starts_at=now, ends_at=now + timedelta(hours=1), description="Available")
         team = ExamTeam.objects.create()
         team.members.add(user)
         exam = Exam.objects.create(team=team, student=user, duration=timedelta(hours=1), status="planned")
