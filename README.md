@@ -19,9 +19,24 @@
 
 Swagger UI jest dostępny pod `http://localhost:8000/api/docs/`, a schemat OpenAPI
 pod `http://localhost:8000/api/schema/`.
-Obecnie API udostępnia konta, użytkowników i dostępność. Moduły studentów,
-dokumentów, planowania i powiadomień nie mają jeszcze endpointów i nie są
-montowane pod pustymi ścieżkami.
+API obejmuje konta, użytkowników, studentów, dokumenty, dostępność i planowanie.
+Moduł powiadomień nie udostępnia jeszcze endpointów.
+
+## Studenci i dokumenty
+
+Administrator zarządza profilami studentów przez `GET/POST /api/students/` i
+`GET/PATCH/DELETE /api/students/{id}/`. DELETE dezaktywuje powiązane konto,
+zachowując profil i historię. Profil jest powiązany z kontem użytkownika o
+roli `STUDENT`; przechowuje numer indeksu, kierunek, wydział i informacje o
+egzaminie. Student odczytuje własny profil przez `GET /api/students/me/`.
+
+Administrator zarządza definicjami wymaganych dokumentów przez
+`GET/POST /api/documents/` i `GET/PATCH /api/documents/{id}/`. Przypisuje
+dokumenty studentom i aktualizuje ich statusy przez
+`GET/POST /api/documents/assignments/` oraz
+`GET/PATCH /api/documents/assignments/{id}/`. Student widzi checklistę przez
+`GET /api/documents/me/`; wymagany, nieprzypisany dokument jest prezentowany ze
+statusem `MISSING`. API nie przyjmuje ani nie przechowuje plików.
 
 ## JWT i przykładowe żądania
 

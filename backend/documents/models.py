@@ -5,6 +5,7 @@ class Document(models.Model):
     name = models.CharField(max_length=255, unique=True)
     description = models.TextField(blank=True)
     is_required = models.BooleanField(default=True)
+    is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
