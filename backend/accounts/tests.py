@@ -114,7 +114,7 @@ class AuthenticationEndpointsTests(APITestCase):
         self.assertContains(response, "/api/students/")
         self.assertContains(response, "/api/documents/")
         self.assertContains(response, "/api/scheduling/")
-        self.assertNotContains(response, "/api/notifications/")
+        self.assertContains(response, "/api/notifications/")
 
     def test_admin_permission_returns_401_without_authentication(self):
         request = APIRequestFactory().get("/")

@@ -2,8 +2,9 @@ from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
+from django.core import mail
 from django.db import IntegrityError, transaction
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
@@ -244,11 +245,13 @@ class SchedulingAPITests(APITestCase):
         self.assertEqual(len(response.data), 0)
         self.assertEqual(self.exam.proposals.count(), 4)
 
-    def test_approval_schedules_exam_and_consumes_proposals(self):
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_approval_schedules_exam_consumes_proposals_and_sends_notifications(self):
         chosen = self.proposal()
         alternative = self.proposal(start=self.start + timedelta(hours=1))
         before = timezone.now()
-        response = self.client.post(self.action_url(chosen, "approve"), {}, format="json")
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.post(self.action_url(chosen, "approve"), {}, format="json")
         self.assertEqual(response.status_code, 200)
         self.exam.refresh_from_db()
         self.assertEqual(self.exam.status, "approved")
@@ -260,6 +263,12 @@ class SchedulingAPITests(APITestCase):
         self.assertEqual(self.exam.approved_by, self.admin)
         self.assertGreaterEqual(self.exam.approved_at, before)
         self.assertEqual(response.data["status"], "approved")
+        self.assertEqual(Notification.objects.filter(type="EXAM_APPROVED").count(), 2)
+        self.assertEqual(len(mail.outbox), 2)
+        self.assertEqual(
+            {email.to[0] for email in mail.outbox},
+            {self.student.email, self.member.email},
+        )
         self.assertEqual(self.client.post(self.generate_url(), {}, format="json").status_code, 409)
         self.assertEqual(self.client.post(self.action_url(chosen, "approve"), {}, format="json").status_code, 409)
 

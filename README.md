@@ -19,8 +19,8 @@
 
 Swagger UI jest dostępny pod `http://localhost:8000/api/docs/`, a schemat OpenAPI
 pod `http://localhost:8000/api/schema/`.
-API obejmuje konta, użytkowników, studentów, dokumenty, dostępność i planowanie.
-Moduł powiadomień nie udostępnia jeszcze endpointów.
+API obejmuje konta, użytkowników, studentów, dokumenty, dostępność, planowanie
+i listę powiadomień.
 
 ## Studenci i dokumenty
 
@@ -106,6 +106,25 @@ curl -X POST http://localhost:8000/api/users/ \
 `CORS_ALLOWED_ORIGINS` w `.env` musi zawierać dokładny origin frontendu
 (schemat, host i port; bez ścieżki). `.env.example` pokazuje typowe porty
 developerskie `3000` i `5173`; dostosuj je do faktycznego adresu frontendu.
+
+## Powiadomienia e-mail
+
+Po zatwierdzeniu propozycji terminu system zapisuje powiadomienie dla studenta
+i uczestników egzaminu, a po zatwierdzeniu transakcji wysyła im e-mail. Status
+wysyłki (`pending`, `sent` lub `failed`) i opis błędu są przechowywane w historii.
+Zalogowany użytkownik pobiera wyłącznie własne wpisy przez
+`GET /api/notifications/`.
+
+Lokalnie `EMAIL_BACKEND` domyślnie używa backendu konsolowego Django — treść
+wiadomości widać w logach kontenera backendu:
+
+```bash
+docker compose logs -f web
+```
+
+Do wysyłania prawdziwych e-maili ustaw w `.env` backend SMTP, `EMAIL_HOST`,
+`EMAIL_PORT`, `EMAIL_HOST_USER`, `EMAIL_HOST_PASSWORD`, `EMAIL_USE_TLS` i
+`DEFAULT_FROM_EMAIL`. Nie dodawaj prawdziwych danych dostępowych do repozytorium.
 
 ## User role contract
 

@@ -18,6 +18,7 @@ from availability.models import Availability
 from .models import Exam, ExamParticipant, ExamProposal
 from .serializers import ExamProposalSerializer, ExamSerializer
 from .services import _merge_intervals, generate_exam_proposals
+from notifications.services import create_exam_approved_notifications, deliver_notifications
 
 
 class ExamListCreateView(generics.ListCreateAPIView):
@@ -124,6 +125,9 @@ class ApproveProposalView(APIView):
         proposal.status = ExamProposal.Status.APPROVED
         proposal.save(update_fields=("status",))
         exam.proposals.exclude(pk=proposal.pk).filter(status=ExamProposal.Status.PENDING).update(status=ExamProposal.Status.REJECTED)
+        notifications = create_exam_approved_notifications(exam)
+        notification_ids = [notification.pk for notification in notifications]
+        transaction.on_commit(lambda: deliver_notifications(notification_ids))
         return Response(ExamProposalSerializer(proposal).data)
 
 

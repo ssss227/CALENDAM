@@ -12,6 +12,8 @@ class NotificationAdmin(admin.ModelAdmin):
         'message',
         'created_at',
         'sending_status',
+        'error_message',
         'sent_at',
         'read_at',
     )
+    list_filter = ('type', 'sending_status')
