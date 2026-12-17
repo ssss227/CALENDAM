@@ -29,6 +29,7 @@ class AvailabilityListCreateView(generics.ListCreateAPIView):
     @transaction.atomic
     def perform_create(self, serializer):
         get_user_model().objects.select_for_update().get(pk=self.request.user.pk)
+        serializer.validate(serializer.validated_data)
         serializer.save(user=self.request.user)
 
 
