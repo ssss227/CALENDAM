@@ -1,0 +1,49 @@
+<section class="calendar-page">
+  <h1>Exam scheduling</h1>
+
+  @if (!data.hasData()) {
+    <p class="calendar-page__info">
+      Widok kalendarza dla Twojej roli pojawi się, gdy backend udostępni Twoje egzaminy.
+    </p>
+  } @else {
+    <div class="calendar-page__toolbar">
+      <label>
+        Egzamin:
+        <select [value]="selectedExamId() ?? ''" (change)="onExamChange($event)">
+          <option value="">Wszystkie egzaminy</option>
+          @for (option of examOptions(); track option.id) {
+            <option [value]="option.id">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+
+      @if (selectedOption(); as option) {
+        @if (option.canGenerate) {
+          <button type="button" (click)="generateProposals(option.id)">
+            Wygeneruj propozycje terminów
+          </button>
+        }
+        <span class="calendar-page__hint">Zielone tło = dostępność komisji (widok tygodnia)</span>
+      }
+    </div>
+
+    @if (message(); as text) {
+      <p class="calendar-page__info" role="status">{{ text }}</p>
+    }
+  }
+
+  <app-calendar-view [events]="loadEvents" (eventSelected)="selected.set($event)" />
+
+  @if (selected(); as event) {
+    <!-- Ciemne tło pod okienkiem; kliknięcie w nie zamyka szczegóły. -->
+    <div class="calendar-page__backdrop" (click)="selected.set(null)" aria-hidden="true"></div>
+    <app-event-details
+      class="calendar-page__dialog"
+      role="dialog"
+      aria-modal="true"
+      [event]="event"
+      (closed)="selected.set(null)"
+      (changed)="reload()"
+    />
+  }
+</section>

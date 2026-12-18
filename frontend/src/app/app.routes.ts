@@ -9,6 +9,11 @@ export const routes: Routes = [
     loadComponent: () => import('@features/auth/login/login').then((m) => m.Login),
   },
   {
+    path: 'calendar',
+    canActivate: [authGuard],
+    loadComponent: () => import('@features/calendar/calendar-page').then((m) => m.CalendarPage),
+  },
+  {
     path: '',
     canActivate: [authGuard],
     loadComponent: () => import('@features/home/home').then((m) => m.Home),
