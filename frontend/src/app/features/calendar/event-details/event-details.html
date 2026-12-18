@@ -1,0 +1,40 @@
+<aside class="event-details">
+  <header class="event-details__header">
+    <h2>{{ event().kind === 'confirmed' ? 'Zatwierdzona obrona' : 'Proponowany termin' }}</h2>
+    <button type="button" class="event-details__close" aria-label="Zamknij" (click)="closed.emit()">
+      ×
+    </button>
+  </header>
+
+  @if (details(); as d) {
+    <dl>
+      <dt>Student</dt>
+      <dd>{{ event().studentName }}</dd>
+      <dt>Termin</dt>
+      <dd>{{ d.when }}</dd>
+      <dt>Czas trwania</dt>
+      <dd>{{ d.minutes }} min</dd>
+      <dt>Komisja</dt>
+      <dd>
+        @for (name of d.committee; track $index) {
+          <div>{{ name }}</div>
+        } @empty {
+          brak
+        }
+      </dd>
+    </dl>
+  }
+
+  @if (event().kind === 'proposed') {
+    <div class="event-details__actions">
+      <button type="button" class="event-details__approve" [disabled]="busy()" (click)="approve()">
+        Zatwierdź termin
+      </button>
+      <button type="button" [disabled]="busy()" (click)="reject()">Odrzuć</button>
+    </div>
+  }
+
+  @if (error(); as message) {
+    <p class="event-details__error" role="alert">{{ message }}</p>
+  }
+</aside>

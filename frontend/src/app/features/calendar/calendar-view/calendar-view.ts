@@ -1,8 +1,9 @@
-import { Component, computed, input, output, ViewEncapsulation } from '@angular/core';
+import { Component, computed, input, output, viewChild, ViewEncapsulation } from '@angular/core';
 import {
   CalendarOptions,
   EventInput,
   EventSourceFuncInfo,
+  FullCalendarComponent,
   FullCalendarModule,
 } from '@fullcalendar/angular';
 import dayGridPlugin from '@fullcalendar/angular/daygrid';
@@ -32,6 +33,7 @@ export type CalendarEventSource = (start: Date, end: Date) => Promise<EventInput
 export class CalendarView {
   readonly events = input.required<CalendarEventSource>();
   readonly eventSelected = output<CalendarEventData>();
+  private readonly calendar = viewChild.required(FullCalendarComponent);
 
   protected readonly options = computed<CalendarOptions>(() => {
     const source = this.events();
@@ -47,8 +49,21 @@ export class CalendarView {
         center: 'title',
         end: 'dayGridMonth,timeGridWeek',
       },
+      // Widok tygodnia: tylko godziny pracy, bez paska „cały dzień”.
+      slotMinTime: '07:00:00',
+      slotMaxTime: '20:00:00',
+      allDaySlot: false,
       events: (info: EventSourceFuncInfo) => source(info.start, info.end),
       eventClick: (info) => this.eventSelected.emit(info.event.extendedProps as CalendarEventData),
     };
   });
+  /** Pobiera wydarzenia jeszcze raz, np. po zatwierdzeniu terminu. */
+  refetch(): void {
+    this.calendar().getApi().refetchEvents();
+  }
+
+  /** Przełącza na widok tygodnia z podanym dniem (dostępność widać tylko w tym widoku). */
+  showWeek(date: Date): void {
+    this.calendar().getApi().changeView('timeGridWeek', date);
+  }
 }

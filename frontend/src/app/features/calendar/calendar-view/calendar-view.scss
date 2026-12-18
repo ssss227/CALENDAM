@@ -3,10 +3,17 @@ app-calendar-view .exam-event--confirmed {
   background-color: #2e7d32;
   border-color: #2e7d32;
   color: #fff;
+  cursor: pointer;
 }
 
 app-calendar-view .exam-event--proposed {
   background-color: #ef6c00;
   border-color: #ef6c00;
   color: #fff;
+  cursor: pointer;
+}
+
+// Dostępność komisji – półprzezroczyste tło, więc nakładające się przedziały są ciemniejsze.
+app-calendar-view .availability-event {
+  background-color: rgb(46 125 50 / 18%);
 }

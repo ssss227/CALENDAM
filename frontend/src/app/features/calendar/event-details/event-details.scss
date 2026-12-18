@@ -1,0 +1,51 @@
+// Wygląd tymczasowy – po FE-1 podmienimy przyciski na komponenty z design systemu.
+.event-details {
+  border: 1px solid #dde;
+  border-radius: 8px;
+  padding: 16px;
+  background: #fff;
+}
+
+.event-details__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  h2 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+}
+
+.event-details__close {
+  border: none;
+  background: none;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+dt {
+  margin-top: 8px;
+  color: #667;
+  font-size: 0.85rem;
+}
+
+dd {
+  margin: 2px 0 0;
+}
+
+.event-details__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.event-details__approve {
+  background: #2e7d32;
+  border-color: #2e7d32;
+  color: #fff;
+}
+
+.event-details__error {
+  color: #c62828;
+}

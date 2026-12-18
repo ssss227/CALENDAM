@@ -1,5 +1,5 @@
-import { Exam, ExamProposal, User } from '@core/models';
-import { toCalendarEvents } from './calendar-events';
+import { Availability, Exam, ExamProposal, User } from '@core/models';
+import { toAvailabilityEvents, toCalendarEvents } from './calendar-events';
 
 const student: User = {
   id: 7,
@@ -52,5 +52,29 @@ describe('toCalendarEvents', () => {
       [],
     );
     expect(event.title).toBe('Obrona: #7');
+  });
+});
+
+describe('toAvailabilityEvents', () => {
+  it('pokazuje jako tło tylko dostępność członków komisji', () => {
+    const slots: Availability[] = [
+      {
+        id: 1,
+        user: 2,
+        starts_at: '2026-12-21T08:00:00Z',
+        ends_at: '2026-12-21T12:00:00Z',
+        description: '',
+      },
+      {
+        id: 2,
+        user: 3,
+        starts_at: '2026-12-21T08:00:00Z',
+        ends_at: '2026-12-21T12:00:00Z',
+        description: '',
+      },
+    ];
+    const events = toAvailabilityEvents(slots, [2], [student]);
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject({ id: 'availability-1', display: 'background' });
   });
 });

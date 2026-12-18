@@ -1,14 +1,20 @@
-import { Exam, ExamProposal, User } from '@core/models';
+import { Availability, Exam, ExamProposal, User } from '@core/models';
 import { parseApiDate, parseDuration } from '@shared/utils/date.utils';
 
 export type CalendarEventKind = 'confirmed' | 'proposed';
 
-/** Dane, które doklejamy do każdego wydarzenia w kalendarzu (extendedProps). */
+/** Dane, które doklejamy do każdego klikalnego wydarzenia w kalendarzu (extendedProps). */
 export interface CalendarEventData {
   kind: CalendarEventKind;
   examId: number;
   proposalId?: number;
   studentName: string;
+}
+
+/** Dane tła z dostępnością członka komisji (FE-5.6). Tła nie da się kliknąć. */
+export interface AvailabilityEventData {
+  kind: 'availability';
+  userName: string;
 }
 
 /** Wydarzenie w kalendarzu – nasz własny typ, zgodny z EventInput z FullCalendar. */
@@ -18,7 +24,15 @@ export interface CalendarEvent {
   start: Date;
   end: Date;
   className: string;
-  extendedProps: CalendarEventData;
+  /** 'background' rysuje wydarzenie jako zacienione tło, a nie jako klocek. */
+  display?: 'background';
+  extendedProps: CalendarEventData | AvailabilityEventData;
+}
+
+/** „Jan Kowalski”, a gdy nie ma imienia i nazwiska – login albo numer. */
+export function userDisplayName(users: User[], userId: number): string {
+  const user = users.find((u) => u.id === userId);
+  return user ? `${user.first_name} ${user.last_name}`.trim() || user.username : `#${userId}`;
 }
 
 /**
@@ -31,10 +45,6 @@ export function toCalendarEvents(
   users: User[],
 ): CalendarEvent[] {
   const examsById = new Map(exams.map((exam) => [exam.id, exam]));
-  const nameOf = (userId: number): string => {
-    const user = users.find((u) => u.id === userId);
-    return user ? `${user.first_name} ${user.last_name}`.trim() || user.username : `#${userId}`;
-  };
 
   const confirmed = exams
     .filter((exam) => exam.status === 'approved' && exam.scheduled_at)
@@ -42,7 +52,7 @@ export function toCalendarEvents(
       buildEvent(exam, exam.scheduled_at as string, {
         kind: 'confirmed',
         examId: exam.id,
-        studentName: nameOf(exam.student),
+        studentName: userDisplayName(users, exam.student),
       }),
     );
 
@@ -54,11 +64,36 @@ export function toCalendarEvents(
         kind: 'proposed',
         examId: exam.id,
         proposalId: proposal.id,
-        studentName: nameOf(exam.student),
+        studentName: userDisplayName(users, exam.student),
       });
     });
 
   return [...confirmed, ...proposed];
+}
+
+/**
+ * Dostępność członków komisji jako tło (FE-5.6). Przedziały kilku osób nakładają się,
+ * więc im ciemniejsze tło, tym więcej osób jest wtedy wolnych.
+ */
+export function toAvailabilityEvents(
+  slots: Availability[],
+  memberIds: number[],
+  users: User[],
+): CalendarEvent[] {
+  return slots
+    .filter((slot) => memberIds.includes(slot.user))
+    .map((slot) => {
+      const userName = userDisplayName(users, slot.user);
+      return {
+        id: `availability-${slot.id}`,
+        title: userName,
+        start: parseApiDate(slot.starts_at) as Date,
+        end: parseApiDate(slot.ends_at) as Date,
+        className: 'availability-event',
+        display: 'background',
+        extendedProps: { kind: 'availability', userName },
+      };
+    });
 }
 
 function buildEvent(exam: Exam, startIso: string, data: CalendarEventData): CalendarEvent {
