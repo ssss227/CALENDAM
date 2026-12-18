@@ -23,4 +23,20 @@ export class SchedulingApi {
   getProposals(examId: number): Observable<ExamProposal[]> {
     return this.http.get<ExamProposal[]>(`${this.baseUrl}/exams/${examId}/proposals/`);
   }
+  /** Backend sam wyszukuje wspólne wolne terminy komisji – tylko administrator. */
+  generateProposals(examId: number): Observable<ExamProposal[]> {
+    return this.http.post<ExamProposal[]>(
+      `${this.baseUrl}/exams/${examId}/proposals/generate/`,
+      {},
+    );
+  }
+
+  /** Zatwierdza termin: egzamin dostaje datę, pozostałe propozycje są odrzucane. */
+  approveProposal(proposalId: number): Observable<ExamProposal> {
+    return this.http.post<ExamProposal>(`${this.baseUrl}/proposals/${proposalId}/approve/`, {});
+  }
+
+  rejectProposal(proposalId: number): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/proposals/${proposalId}/reject/`, {});
+  }
 }
