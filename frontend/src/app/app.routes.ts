@@ -14,6 +14,7 @@ export const routes: Routes = [
         loadComponent: () => import('@features/people/people').then((m) => m.People),
       },
       { path: 'defenses', data: { title: 'Defenses' }, loadComponent: placeholder },
+      { path: 'requirements', data: { title: 'Requirements' }, loadComponent: placeholder },
       { path: 'settings', data: { title: 'Settings' }, loadComponent: placeholder },
       { path: 'forbidden', data: { title: 'Access denied' }, loadComponent: placeholder },
     ],

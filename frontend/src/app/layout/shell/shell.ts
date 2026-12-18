@@ -1,30 +1,38 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { ActionCenter } from '@features/action-center/action-center';
 import { Avatar } from '@shared/ui/avatar/avatar';
+import { environment } from '../../../environments/environment';
 
-type Role = 'STUDENT' | 'PROMOTER' | 'REVIEWER' | 'HEAD' | 'ADMIN';
+type Role = 'STUDENT' | 'PROMOTER' | 'REVIEWER' | 'HEAD_OF_EXAM_TEAM' | 'ADMIN';
 
 const ROLE_LABEL: Record<Role, string> = {
   STUDENT: 'Student',
   PROMOTER: 'Supervisor',
   REVIEWER: 'Reviewer',
-  HEAD: 'Head of Exam Team',
+  HEAD_OF_EXAM_TEAM: 'Head of Exam Team',
   ADMIN: 'Administrator',
 };
+
+const DEV_ROLE_KEY = 'dev_role';
 
 const MENU: { label: string; path: string; roles: Role[] }[] = [
   {
     label: 'Calendar',
     path: '/calendar',
-    roles: ['STUDENT', 'PROMOTER', 'REVIEWER', 'HEAD', 'ADMIN'],
+    roles: ['STUDENT', 'PROMOTER', 'REVIEWER', 'HEAD_OF_EXAM_TEAM', 'ADMIN'],
   },
   { label: 'People', path: '/people', roles: ['STUDENT', 'ADMIN'] },
-  { label: 'Defenses', path: '/defenses', roles: ['PROMOTER', 'REVIEWER', 'HEAD', 'ADMIN'] },
+  {
+    label: 'Defenses',
+    path: '/defenses',
+    roles: ['PROMOTER', 'REVIEWER', 'HEAD_OF_EXAM_TEAM', 'ADMIN'],
+  },
 ];
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Avatar],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Avatar, ActionCenter],
   template: `
     <aside class="sidebar">
       <div class="logo">
@@ -43,6 +51,17 @@ const MENU: { label: string; path: string; roles: Role[] }[] = [
       </nav>
 
       <div class="bottom">
+        @if (devMode) {
+          <!-- TODO: usunąć po FE-3 (rola będzie z currentUser) -->
+          <label class="dev-role">
+            Dev role
+            <select [value]="role()" (change)="setRole($any($event.target).value)">
+              @for (r of roles; track r) {
+                <option [value]="r">{{ roleNames[r] }}</option>
+              }
+            </select>
+          </label>
+        }
         <a routerLink="/settings" routerLinkActive="active">Settings</a>
         <button type="button" class="account">
           <app-avatar [name]="userName()" [size]="36" />
@@ -55,6 +74,9 @@ const MENU: { label: string; path: string; roles: Role[] }[] = [
       </div>
     </aside>
     <main class="content"><router-outlet /></main>
+    @if (role() === 'STUDENT') {
+      <app-action-center />
+    }
   `,
   styles: `
     :host {
@@ -126,6 +148,25 @@ const MENU: { label: string; path: string; roles: Role[] }[] = [
       flex-direction: column;
       gap: var(--space-2);
     }
+    .dev-role {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      padding: var(--space-2);
+      border: 1px dashed var(--color-gold);
+      border-radius: var(--radius-md);
+      font-size: var(--font-size-xs);
+      color: var(--color-muted);
+    }
+    .dev-role select {
+      font: inherit;
+      font-size: var(--font-size-sm);
+      padding: var(--space-1) var(--space-2);
+      border: 1px solid var(--color-border);
+      border-radius: var(--radius-sm);
+      background: var(--color-white);
+      color: var(--color-text);
+    }
     .account {
       display: flex;
       align-items: center;
@@ -164,8 +205,18 @@ const MENU: { label: string; path: string; roles: Role[] }[] = [
 })
 export class Shell {
   // TODO FE-4.2: podmienić na currentUser z AuthService (FE-3)
-  protected readonly role = signal<Role>('ADMIN');
+  protected readonly devMode = !environment.production;
+  protected readonly roles = Object.keys(ROLE_LABEL) as Role[];
+  protected readonly roleNames = ROLE_LABEL;
+  protected readonly role = signal<Role>(
+    (sessionStorage.getItem(DEV_ROLE_KEY) as Role | null) ?? 'ADMIN',
+  );
   protected readonly userName = signal('Ewa Zielińska');
   protected readonly roleLabel = computed(() => ROLE_LABEL[this.role()]);
   protected readonly menu = computed(() => MENU.filter((m) => m.roles.includes(this.role())));
+
+  protected setRole(role: Role): void {
+    this.role.set(role);
+    sessionStorage.setItem(DEV_ROLE_KEY, role);
+  }
 }
