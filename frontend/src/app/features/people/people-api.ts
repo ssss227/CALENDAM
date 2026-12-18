@@ -15,6 +15,8 @@ export interface UserDto {
   is_active: boolean;
 }
 
+export type UserPayload = Partial<Omit<UserDto, 'id'>> & { password?: string };
+
 // TODO: po FE-2 przenieść do core/api (UsersApi) i użyć typów z core/models,
 // a nagłówek Authorization będzie dokładał interceptor z FE-2.3
 @Injectable({ providedIn: 'root' })
@@ -22,8 +24,20 @@ export class PeopleApi {
   private readonly http = inject(HttpClient);
 
   getUsers(token: string): Observable<UserDto[]> {
-    return this.http.get<UserDto[]>(`${API_URL}/users/`, {
-      headers: { Authorization: `Bearer ${token}` },
+    return this.http.get<UserDto[]>(`${API_URL}/users/`, { headers: this.auth(token) });
+  }
+
+  createUser(token: string, payload: UserPayload): Observable<UserDto> {
+    return this.http.post<UserDto>(`${API_URL}/users/`, payload, { headers: this.auth(token) });
+  }
+
+  updateUser(token: string, id: number, payload: UserPayload): Observable<UserDto> {
+    return this.http.patch<UserDto>(`${API_URL}/users/${id}/`, payload, {
+      headers: this.auth(token),
     });
+  }
+
+  private auth(token: string): Record<string, string> {
+    return { Authorization: `Bearer ${token}` };
   }
 }

@@ -4,35 +4,23 @@ import { Avatar } from '@shared/ui/avatar/avatar';
 import { Badge, BadgeVariant } from '@shared/ui/badge/badge';
 import { Button } from '@shared/ui/button/button';
 import { DataTable, TableColumn } from '@shared/ui/data-table/data-table';
+import { Dialog } from '@shared/ui/dialog/dialog';
 import { PeopleApi, UserDto, UserRole } from './people-api';
-
-const ROLE_LABEL: Record<UserRole, string> = {
-  STUDENT: 'Student',
-  PROMOTER: 'Supervisor',
-  REVIEWER: 'Reviewer',
-  HEAD_OF_EXAM_TEAM: 'Head of Exam Team',
-  ADMIN: 'Administrator',
-};
-
-const ROLE_BADGE: Record<UserRole, BadgeVariant> = {
-  STUDENT: 'missing',
-  PROMOTER: 'submitted',
-  REVIEWER: 'submitted',
-  HEAD_OF_EXAM_TEAM: 'submitted',
-  ADMIN: 'proposed',
-};
+import { ROLE_BADGE, ROLE_LABEL } from './roles';
+import { UserForm } from './user-form';
 
 const TOKEN_KEY = 'dev_access_token';
 
 @Component({
   selector: 'app-people',
-  imports: [Avatar, Badge, Button, DataTable],
+  imports: [Avatar, Badge, Button, DataTable, Dialog, UserForm],
   template: `
     <header class="head">
       <div>
         <h1>People</h1>
         <p class="sub">All user accounts in Calendam</p>
       </div>
+      <app-button [disabled]="!token()" (click)="editing.set('new')">+ Add user</app-button>
     </header>
 
     <!-- TODO: usunąć po FE-3 (token będzie z AuthService) -->
@@ -46,6 +34,10 @@ const TOKEN_KEY = 'dev_access_token';
       />
       <app-button type="submit" variant="secondary">Load</app-button>
     </form>
+
+    @if (notice()) {
+      <p class="notice">{{ notice() }}</p>
+    }
 
     <div class="filters">
       <input
@@ -102,10 +94,60 @@ const TOKEN_KEY = 'dev_access_token';
             {{ user.is_active ? 'Active' : 'Inactive' }}
           </app-badge>
         }
+        @case ('actions') {
+          <div class="actions">
+            <button type="button" class="link" (click)="editing.set(user)">Edit</button>
+            <button
+              type="button"
+              class="link"
+              [class.link--danger]="user.is_active"
+              (click)="confirming.set(user)"
+            >
+              {{ user.is_active ? 'Deactivate' : 'Activate' }}
+            </button>
+          </div>
+        }
       }
     </ng-template>
+
+    @if (editing(); as target) {
+      <app-user-form
+        [token]="token()"
+        [user]="target === 'new' ? null : target"
+        (saved)="onSaved($event)"
+        (closed)="editing.set(null)"
+      />
+    }
+
+    @if (confirming(); as target) {
+      <app-dialog
+        [title]="target.is_active ? 'Deactivate user' : 'Activate user'"
+        (closed)="confirming.set(null)"
+      >
+        <p>
+          @if (target.is_active) {
+            <strong>{{ target.first_name }} {{ target.last_name }}</strong> will no longer be able
+            to log in. You can activate the account again later.
+          } @else {
+            <strong>{{ target.first_name }} {{ target.last_name }}</strong> will be able to log in
+            again.
+          }
+        </p>
+        <div class="confirm-actions">
+          <app-button variant="secondary" (click)="confirming.set(null)">Cancel</app-button>
+          <app-button (click)="toggleActive(target)">
+            {{ target.is_active ? 'Deactivate' : 'Activate' }}
+          </app-button>
+        </div>
+      </app-dialog>
+    }
   `,
   styles: `
+    .head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
     .head h1 {
       margin: 0;
       font-size: var(--font-size-xl);
@@ -127,6 +169,14 @@ const TOKEN_KEY = 'dev_access_token';
     }
     .dev input {
       flex: 1;
+    }
+    .notice {
+      margin: 0 0 var(--space-4);
+      padding: var(--space-2) var(--space-3);
+      border-radius: var(--radius-md);
+      background: color-mix(in srgb, var(--color-success) 12%, white);
+      color: var(--color-success);
+      font-weight: 500;
     }
     .filters {
       display: flex;
@@ -157,6 +207,26 @@ const TOKEN_KEY = 'dev_access_token';
     .person small {
       color: var(--color-muted);
     }
+    .actions {
+      display: flex;
+      gap: var(--space-3);
+    }
+    .link {
+      font: inherit;
+      border: none;
+      background: none;
+      padding: 0;
+      color: var(--color-sapphire);
+      cursor: pointer;
+    }
+    .link--danger {
+      color: var(--color-rejected);
+    }
+    .confirm-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: var(--space-2);
+    }
     .state {
       color: var(--color-muted);
     }
@@ -176,15 +246,19 @@ export class People {
     { key: 'email', label: 'Email' },
     { key: 'role', label: 'Role' },
     { key: 'status', label: 'Status' },
+    { key: 'actions', label: '' },
   ];
 
   protected readonly token = signal(sessionStorage.getItem(TOKEN_KEY) ?? '');
   protected readonly users = signal<UserDto[]>([]);
   protected readonly loading = signal(false);
   protected readonly error = signal('');
+  protected readonly notice = signal('');
   protected readonly search = signal('');
   protected readonly roleFilter = signal('');
   protected readonly activeFilter = signal('');
+  protected readonly editing = signal<UserDto | 'new' | null>(null);
+  protected readonly confirming = signal<UserDto | null>(null);
 
   protected readonly filtered = computed(() => {
     const q = this.search().trim().toLowerCase();
@@ -218,9 +292,42 @@ export class People {
     this.load();
   }
 
+  protected onSaved(saved: UserDto): void {
+    const isNew = !this.users().some((u) => u.id === saved.id);
+    this.upsert(saved);
+    this.editing.set(null);
+    this.notice.set(
+      `${saved.first_name} ${saved.last_name} ${isNew ? 'was added' : 'was updated'}.`,
+    );
+  }
+
+  protected toggleActive(user: UserDto): void {
+    this.api.updateUser(this.token(), user.id, { is_active: !user.is_active }).subscribe({
+      next: (saved) => {
+        this.upsert(saved);
+        this.confirming.set(null);
+        this.notice.set(
+          `${saved.first_name} ${saved.last_name} ${saved.is_active ? 'was activated' : 'was deactivated'}.`,
+        );
+      },
+      error: (e: HttpErrorResponse) => {
+        this.confirming.set(null);
+        this.error.set(this.errorText(e.status));
+      },
+    });
+  }
+
+  private upsert(saved: UserDto): void {
+    const exists = this.users().some((u) => u.id === saved.id);
+    this.users.set(
+      exists ? this.users().map((u) => (u.id === saved.id ? saved : u)) : [...this.users(), saved],
+    );
+  }
+
   private load(): void {
     this.loading.set(true);
     this.error.set('');
+    this.notice.set('');
     this.api.getUsers(this.token()).subscribe({
       next: (users) => {
         this.users.set(users);
@@ -228,14 +335,18 @@ export class People {
       },
       error: (e: HttpErrorResponse) => {
         this.loading.set(false);
-        this.error.set(
-          e.status === 401
-            ? 'Token expired or invalid. Get a new one from /api/docs (it lasts 5 minutes).'
-            : e.status === 403
-              ? 'This account is not an Administrator.'
-              : `Backend not reachable (status ${e.status}). Is Django running on port 8000?`,
-        );
+        this.error.set(this.errorText(e.status));
       },
     });
+  }
+
+  private errorText(status: number): string {
+    if (status === 401) {
+      return 'Token expired or invalid. Get a new one from /api/docs (it lasts 5 minutes).';
+    }
+    if (status === 403) {
+      return 'This account is not an Administrator.';
+    }
+    return `Backend not reachable (status ${status}). Is Django running on port 8000?`;
   }
 }
