@@ -11,7 +11,6 @@ const PUBLIC_ENDPOINTS = [`${API_URL}/auth/login/`, `${API_URL}/auth/refresh/`];
 /** Przy wylogowaniu nie odświeżamy tokenu – sesja i tak się kończy. */
 const LOGOUT_ENDPOINT = `${API_URL}/auth/logout/`;
 
-
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   if (!req.url.startsWith(API_URL) || PUBLIC_ENDPOINTS.includes(req.url)) {
     return next(req);

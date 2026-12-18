@@ -1,0 +1,50 @@
+// Tymczasowy wygląd – po FE-1 podmienimy na komponenty z design systemu.
+.login {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  background: #f4f5f9;
+  font-family: system-ui, sans-serif;
+}
+
+.login__card {
+  width: min(360px, 90vw);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 32px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgb(0 0 0 / 8%);
+
+  input {
+    padding: 10px 12px;
+    border: 1px solid #ccd;
+    border-radius: 8px;
+  }
+
+  button {
+    margin-top: 12px;
+    padding: 10px;
+    border: 0;
+    border-radius: 8px;
+    background: #1f2a5c;
+    color: #fff;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+  }
+}
+
+.login__subtitle {
+  margin: 0 0 12px;
+  color: #667;
+}
+
+.login__field-error,
+.login__error {
+  color: #c62828;
+}
