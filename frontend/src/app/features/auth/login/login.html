@@ -1,0 +1,31 @@
+<main class="login">
+  <form class="login__card" [formGroup]="form" (ngSubmit)="submit()">
+    <h1>Calendam</h1>
+    <p class="login__subtitle">Zaloguj się, aby zobaczyć harmonogram obron.</p>
+
+    <label for="username">Login</label>
+    <input id="username" type="text" formControlName="username" autocomplete="username" />
+    @if (form.controls.username.touched && form.controls.username.invalid) {
+      <small class="login__field-error">Podaj login.</small>
+    }
+
+    <label for="password">Hasło</label>
+    <input
+      id="password"
+      type="password"
+      formControlName="password"
+      autocomplete="current-password"
+    />
+    @if (form.controls.password.touched && form.controls.password.invalid) {
+      <small class="login__field-error">Podaj hasło.</small>
+    }
+
+    @if (errorMessage(); as message) {
+      <p class="login__error" role="alert">{{ message }}</p>
+    }
+
+    <button type="submit" [disabled]="loading()">
+      {{ loading() ? 'Logowanie…' : 'Zaloguj się' }}
+    </button>
+  </form>
+</main>
