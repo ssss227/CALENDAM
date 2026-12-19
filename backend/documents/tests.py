@@ -156,3 +156,23 @@ class DocumentAPITests(APITestCase):
         self.assertEqual(self.client.get(self.checklist_url).status_code, status.HTTP_404_NOT_FOUND)
 
 # Create your tests here.
+
+    def test_admin_can_set_note_and_student_sees_it_in_checklist(self):
+        self.client.force_authenticate(self.admin)
+        create_response = self.client.post(
+            self.assignments_url,
+            {
+                "student": self.student.pk,
+                "document": self.required_document.pk,
+                "status": StudentDocument.Status.REJECTED,
+                "note": "Brak podpisu promotora",
+            },
+            format="json",
+        )
+        self.assertEqual(create_response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(create_response.data["note"], "Brak podpisu promotora")
+
+        self.client.force_authenticate(self.student_user)
+        checklist_response = self.client.get(self.checklist_url)
+        self.assertEqual(checklist_response.status_code, status.HTTP_200_OK)
+        self.assertEqual(checklist_response.data[0]["note"], "Brak podpisu promotora")

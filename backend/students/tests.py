@@ -114,3 +114,13 @@ class StudentAPITests(APITestCase):
         self.assertTrue(Student.objects.filter(pk=self.student.pk).exists())
 
 # Create your tests here.
+
+    def test_student_number_must_be_unique(self):
+        self.client.force_authenticate(self.admin)
+        response = self.client.post(
+            self.list_url,
+            self.profile_data(self.other_user.pk, student_number=self.student.student_number),
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("student_number", response.data)
