@@ -27,6 +27,7 @@ urlpatterns = [
         name="swagger-ui",
     ),
     path("api/auth/", include("accounts.urls")),
+    path("api/users/", include("accounts.user_urls")),
     path("api/students/", include("students.urls")),
     path("api/documents/", include("documents.urls")),
     path("api/availability/", include("availability.urls")),

@@ -5,6 +5,7 @@ class Document(models.Model):
     name = models.CharField(max_length=255, unique=True)
     description = models.TextField(blank=True)
     is_required = models.BooleanField(default=True)
+    is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -33,6 +34,7 @@ class StudentDocument(models.Model):
         choices=Status.choices,
         default=Status.MISSING,
     )
+    note = models.TextField(blank=True, default="")
     submitted_at = models.DateTimeField(null=True, blank=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)

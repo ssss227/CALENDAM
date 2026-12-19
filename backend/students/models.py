@@ -8,6 +8,10 @@ class Student(models.Model):
         on_delete=models.CASCADE,
         related_name="student_profile",
     )
+    student_number = models.CharField(max_length=32, unique=True)
+    study_program = models.CharField(max_length=255)
+    faculty = models.CharField(max_length=255)
+    exam_information = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

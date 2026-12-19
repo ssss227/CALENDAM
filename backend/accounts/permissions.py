@@ -19,8 +19,12 @@ class IsStudent(RolePermission):
     role = "STUDENT"
 
 
-class IsPromoter(RolePermission):
+class IsSupervisor(RolePermission):
     role = "PROMOTER"
+
+
+# Backwards-compatible permission name; the role value remains PROMOTER.
+IsPromoter = IsSupervisor
 
 
 class IsReviewer(RolePermission):
