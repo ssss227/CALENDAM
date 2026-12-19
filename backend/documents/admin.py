@@ -1,4 +1,5 @@
 from django.contrib import admin
+
 from .models import Document, StudentDocument
 
 
@@ -10,5 +11,5 @@ class DocumentAdmin(admin.ModelAdmin):
 
 @admin.register(StudentDocument)
 class StudentDocumentAdmin(admin.ModelAdmin):
-    list_display = ("id", "student", "document", "status", "updated_at")
+    list_display = ("id", "student", "document", "status", "note", "updated_at")
     list_filter = ("status",)

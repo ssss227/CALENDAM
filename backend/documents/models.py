@@ -34,6 +34,7 @@ class StudentDocument(models.Model):
         choices=Status.choices,
         default=Status.MISSING,
     )
+    note = models.TextField(blank=True, default="")
     submitted_at = models.DateTimeField(null=True, blank=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
