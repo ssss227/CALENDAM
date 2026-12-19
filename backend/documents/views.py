@@ -58,6 +58,7 @@ class MyDocumentChecklistView(APIView):
                     "name": document.name,
                     "description": document.description,
                     "status": assignment.status if assignment else StudentDocument.Status.MISSING,
+                    "note": assignment.note if assignment else "",
                     "submitted_at": assignment.submitted_at if assignment else None,
                     "reviewed_at": assignment.reviewed_at if assignment else None,
                 }

@@ -19,6 +19,7 @@ class StudentDocumentSerializer(serializers.ModelSerializer):
             "student",
             "document",
             "status",
+            "note",
             "submitted_at",
             "reviewed_at",
             "updated_at",
@@ -74,5 +75,6 @@ class StudentChecklistItemSerializer(serializers.Serializer):
     name = serializers.CharField()
     description = serializers.CharField(allow_blank=True)
     status = serializers.ChoiceField(choices=StudentDocument.Status.choices)
+    note = serializers.CharField(allow_blank=True)
     submitted_at = serializers.DateTimeField(allow_null=True)
     reviewed_at = serializers.DateTimeField(allow_null=True)
